@@ -227,6 +227,20 @@
                 android:resource="@xml/froggy_widget_info" />
         </receiver>
 
+        <receiver
+            android:name=".widgets.daily.DailyForecastWidgetReceiver"
+            android:label="Daily forecast"
+            android:exported="true">
+
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/daily_forecast_widget_info" />
+        </receiver>
+
     </application>
 
     <queries>

@@ -8,6 +8,7 @@ import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.appwidget.updateAll
 import com.pranshulgg.weather_master_app.widgets.WeatherWidgetStateDefinition
 import com.pranshulgg.weather_master_app.widgets.config.WidgetConfig
+import com.pranshulgg.weather_master_app.widgets.daily.DailyForecastWidget
 import com.pranshulgg.weather_master_app.widgets.froggy.FroggyWidget
 import com.pranshulgg.weather_master_app.widgets.glance.GlanceWidget
 import com.pranshulgg.weather_master_app.widgets.hourly.WidgetHourly
@@ -42,6 +43,8 @@ class WeatherWidgetUpdater(
 
     private val widgetFroggy = FroggyWidget()
 
+    private val widgetDaily = DailyForecastWidget()
+
     suspend fun update(json: String) {
         val manager = GlanceAppWidgetManager(context)
         suspend fun <T : GlanceAppWidget> updateWidgets(
@@ -69,6 +72,7 @@ class WeatherWidgetUpdater(
         updateWidgets(widgetUvIndex, manager.getGlanceIds(UvIndexWidget::class.java))
         updateWidgets(widgetWeather5, manager.getGlanceIds(Weather5Widget::class.java))
         updateWidgets(widgetFroggy, manager.getGlanceIds(FroggyWidget::class.java))
+        updateWidgets(widgetDaily, manager.getGlanceIds(DailyForecastWidget::class.java))
 
     }
 

@@ -12,6 +12,7 @@ import com.pranshulgg.weather_master_app.core.prefs.helper.PreferencesHelper
 import com.pranshulgg.weather_master_app.core.utils.formatters.getCurrentTimeFor
 import com.pranshulgg.weather_master_app.core.utils.formatters.to12HourTimeString
 import com.pranshulgg.weather_master_app.core.utils.formatters.to24HourTimeString
+import com.pranshulgg.weather_master_app.core.utils.formatters.toDateString
 import com.pranshulgg.weather_master_app.core.utils.formatters.toWeekdayString
 import com.pranshulgg.weather_master_app.core.utils.weather.computing.summary.computeDaySummary
 import com.pranshulgg.weather_master_app.core.utils.weather.forecast.findHourlyIndexForTime
@@ -54,6 +55,7 @@ fun widgetWeatherMapper(
         findHourlyIndexForTime(weather.hourly.map { it.time }, getCurrentTimeFor(timezone))
 
     val is24hr = PreferencesHelper.getBool("is24HrTimeFormat") ?: true
+    val dateFormat = PreferencesHelper.getString("dateFormat") ?: "system"
 
 
     val daySummary = computeDaySummary(weather, applicationContext, 0, units)
@@ -117,7 +119,9 @@ fun widgetWeatherMapper(
                 time = toWeekdayString(it.time, timezone),
                 conditionName = conditionName,
                 maxUvIndexAt = timeFormatter(maxUvIndexHour?.time),
-                maxUvIndex = it.uvIndexMax?.roundToInt() ?: maxUvIndexHour?.uvIndex?.roundToInt()
+                maxUvIndex = it.uvIndexMax?.roundToInt() ?: maxUvIndexHour?.uvIndex?.roundToInt(),
+                precipitationProbability = it.precipitationProbabilityMax,
+                date = toDateString(it.time, timezone, pattern = "Mdd", dateFormat = dateFormat)
             )
         }
 

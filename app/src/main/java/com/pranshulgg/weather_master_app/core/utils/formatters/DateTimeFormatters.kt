@@ -65,6 +65,13 @@ fun toDateString(
     zoneId: String,
     pattern: String = "ddMMMM",
     prefs: AppPrefsState
+): String = toDateString(timeMilli, zoneId, pattern, prefs.dateFormat)
+
+fun toDateString(
+    timeMilli: Long,
+    zoneId: String,
+    pattern: String = "ddMMMM",
+    dateFormat: String
 ): String {
     val instant = Instant.ofEpochMilli(timeMilli)
     val zonedDateTime = instant.atZone(safeZoneId(zoneId))
@@ -72,7 +79,7 @@ fun toDateString(
 
     val isShortPattern =
         pattern == "Mdd" || pattern == "MMdd" || pattern == "ddMM" || pattern == "dM"
-    val effectivePattern = when (prefs.dateFormat) {
+    val effectivePattern = when (dateFormat) {
         "MM/dd" -> if (isShortPattern) "MM/dd" else "MMMM d"
         "dd.MM" -> if (isShortPattern) "dd.MM" else "d MMMM"
         "MMMM d" -> if (isShortPattern) "MM/dd" else "MMMM d"

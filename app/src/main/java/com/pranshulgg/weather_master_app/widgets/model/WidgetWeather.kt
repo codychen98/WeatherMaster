@@ -35,5 +35,7 @@ data class WidgetDailyItem(
     val time: String,
     val conditionName: String,
     val maxUvIndex: Int? = null,
-    val maxUvIndexAt: String? = null
+    val maxUvIndexAt: String? = null,
+    val precipitationProbability: Int? = null,
+    val date: String? = null
 )
