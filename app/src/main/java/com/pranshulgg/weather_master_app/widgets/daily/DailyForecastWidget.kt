@@ -13,6 +13,8 @@ import androidx.glance.GlanceTheme
 import androidx.glance.Image
 import androidx.glance.ImageProvider
 import androidx.glance.LocalSize
+import androidx.glance.action.ActionParameters
+import androidx.glance.action.actionParametersOf
 import androidx.glance.action.actionStartActivity
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
@@ -47,6 +49,11 @@ import com.pranshulgg.weather_master_app.widgets.ui.ReloadButton
 import kotlinx.serialization.json.Json
 
 class DailyForecastWidget : GlanceAppWidget() {
+
+    companion object {
+        const val EXTRA_DAILY_INDEX = "widget_daily_index"
+        private val DailyIndexKey = ActionParameters.Key<Int>(EXTRA_DAILY_INDEX)
+    }
 
     override val sizeMode = SizeMode.Exact
 
@@ -101,7 +108,14 @@ class DailyForecastWidget : GlanceAppWidget() {
                 Row(GlanceModifier.fillMaxWidth().defaultWeight()) {
                     state.daily.take(itemCount).forEachIndexed { index, item ->
                         if (index > 0) Spacer(GlanceModifier.width(6.dp))
-                        DailyPill(item, GlanceModifier.defaultWeight().fillMaxHeight())
+                        DailyPill(
+                            item,
+                            GlanceModifier.defaultWeight().fillMaxHeight().clickable(
+                                actionStartActivity<MainActivity>(
+                                    actionParametersOf(DailyIndexKey to index)
+                                )
+                            )
+                        )
                     }
                 }
             }

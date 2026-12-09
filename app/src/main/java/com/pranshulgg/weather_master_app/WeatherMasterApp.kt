@@ -15,6 +15,7 @@ import androidx.navigation.compose.rememberNavController
 import com.pranshulgg.weather_master_app.core.prefs.AppPrefs
 import com.pranshulgg.weather_master_app.core.prefs.LocalAppPrefs
 import com.pranshulgg.weather_master_app.core.ui.navigation.AppNavHost
+import com.pranshulgg.weather_master_app.core.ui.navigation.NavRoutes
 import com.pranshulgg.weather_master_app.core.ui.snackbar.LocalSnackbarHostState
 import com.pranshulgg.weather_master_app.core.ui.snackbar.SnackbarManager
 import com.pranshulgg.weather_master_app.core.ui.theme.WeatherMasterTheme
@@ -24,7 +25,10 @@ import kotlinx.coroutines.flow.collectLatest
 @SuppressLint("LocalContextGetResourceValueCall")
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun WeatherMasterApp() {
+fun WeatherMasterApp(
+    widgetDailyIndex: Int? = null,
+    onWidgetDailyIndexHandled: () -> Unit = {}
+) {
     val navController = rememberNavController()
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
@@ -66,6 +70,15 @@ fun WeatherMasterApp() {
                 navController,
                 snackbarHostState
             )
+
+            LaunchedEffect(widgetDailyIndex) {
+                if (widgetDailyIndex != null) {
+                    navController.navigate(NavRoutes.daily(widgetDailyIndex)) {
+                        popUpTo(NavRoutes.MAIN)
+                    }
+                    onWidgetDailyIndexHandled()
+                }
+            }
 
         }
     }

@@ -1,6 +1,7 @@
 package com.pranshulgg.weather_master_app
 
 import android.content.Context
+import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -12,6 +13,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
@@ -24,6 +26,7 @@ import com.pranshulgg.weather_master_app.data.provider.devicelocation.GetDeviceL
 import com.pranshulgg.weather_master_app.data.store.InitializationStoreState
 import com.pranshulgg.weather_master_app.data.worker.WeatherWorker
 import com.pranshulgg.weather_master_app.feature.shared.WeatherViewModel
+import com.pranshulgg.weather_master_app.widgets.daily.DailyForecastWidget
 import dagger.hilt.android.AndroidEntryPoint
 import java.util.concurrent.TimeUnit
 import com.pranshulgg.weather_master_app.data.store.InitializationStore
@@ -46,6 +49,9 @@ class MainActivity : AppCompatActivity() {
         }
         initPrefs(this)
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) {
+            widgetDailyIndex.value = intent.widgetDailyIndex()
+        }
         val theme = PreferencesHelper.getString("app_theme") ?: "Dark"
 
         val isDark = resolveThemeDark(
@@ -66,10 +72,29 @@ class MainActivity : AppCompatActivity() {
         )
 
         setContent {
-            WeatherMasterApp()
+            WeatherMasterApp(
+                widgetDailyIndex = widgetDailyIndex.value,
+                onWidgetDailyIndexHandled = { widgetDailyIndex.value = null }
+            )
         }
 
     }
+
+    private val widgetDailyIndex = mutableStateOf<Int?>(null)
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        widgetDailyIndex.value = intent.widgetDailyIndex()
+    }
+
+    // Widget only offers up to 6 days; clamp since the activity is exported.
+    private fun Intent.widgetDailyIndex(): Int? =
+        if (hasExtra(DailyForecastWidget.EXTRA_DAILY_INDEX)) {
+            getIntExtra(DailyForecastWidget.EXTRA_DAILY_INDEX, 0).coerceIn(0, 5)
+        } else {
+            null
+        }
 
     val locationHelper = GetDeviceLocation()
     override fun onPause() {
