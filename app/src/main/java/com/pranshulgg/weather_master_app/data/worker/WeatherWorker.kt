@@ -40,12 +40,21 @@ class WeatherWorker @AssistedInject constructor(
     @RequiresPermission(Manifest.permission.POST_NOTIFICATIONS)
     override suspend fun doWork(): Result {
 
+        val isDailyRefresh = inputData.getBoolean(KEY_IS_DAILY_REFRESH, false)
+
         // Only run if app is backgrounded
         if (appVisibility.isForeground) {
+            if (isDailyRefresh) recordDailyRefresh("Skipped: app was open (app refreshed widgets itself)")
             return Result.success()
         }
 
         PreferencesHelper.init(applicationContext)
+
+        // Re-arming on every run also restores the 00:05 alarm after a reboot.
+        if (PreferencesHelper.getBool("backgroundUpdatesEnabled") == true) {
+            WeatherBackgroundUpdateScheduler.scheduleDailyRefresh(applicationContext)
+        }
+
         return try {
 
             val sendDataToGadgetBridge = PreferencesHelper.getBool(
@@ -67,6 +76,7 @@ class WeatherWorker @AssistedInject constructor(
 
 
             if (default == null || units == null) {
+                if (isDailyRefresh) recordDailyRefresh("Skipped: no default location")
                 return Result.success()
             }
 
@@ -74,11 +84,14 @@ class WeatherWorker @AssistedInject constructor(
              * Show a notification whenever the worker runs
              * Don't really need it but why not, i wanna know if its working
              */
-            BackgroundWeatherUpdateNotification.showNotification(default.name, applicationContext)
+            if (!isDailyRefresh) {
+                BackgroundWeatherUpdateNotification.showNotification(default.name, applicationContext)
+            }
 
 
             var weather: Weather? = null
             var alerts: List<Alert> = emptyList()
+            var fetchError: String? = null
 
             sourceDataRepository.getData(
                 location = default,
@@ -94,11 +107,14 @@ class WeatherWorker @AssistedInject constructor(
                         weather = it.weather
                     } else if (it is WeatherResult.Success) {
                         weather = it.weather
+                    } else if (it is WeatherResult.Error) {
+                        fetchError = it.exception.message ?: it.exception.javaClass.simpleName
                     }
                 }
             )
 
             if (weather == null) {
+                if (isDailyRefresh) return retryDailyRefresh("Fetch failed: ${fetchError ?: "no data"}")
                 return Result.success()
             }
 
@@ -146,10 +162,16 @@ class WeatherWorker @AssistedInject constructor(
             updateAllWidgets(applicationContext, weather, units)
 
             PreferencesHelper.setLong("LAST_WORKER_SUCCESS_RUN", System.currentTimeMillis())
+            PreferencesHelper.setString(
+                "LAST_WORKER_SUCCESS_SOURCE",
+                if (isDailyRefresh) "Scheduled 00:05 refresh" else "Hourly update"
+            )
+            if (isDailyRefresh) recordDailyRefresh("Success: widgets updated")
 
             return Result.success()
 
         } catch (e: Exception) {
+            if (isDailyRefresh) return retryDailyRefresh("Error: ${e.message}")
             showErrorNotification(e.message, applicationContext)
             Result.failure()
         } finally {
@@ -157,7 +179,26 @@ class WeatherWorker @AssistedInject constructor(
         }
     }
 
+    private fun retryDailyRefresh(reason: String): Result {
+        // Backoff starts at 30s and doubles; give up after a few tries so it can't loop all day.
+        return if (runAttemptCount < MAX_DAILY_RETRIES) {
+            recordDailyRefresh("$reason (attempt ${runAttemptCount + 1}, retrying)")
+            Result.retry()
+        } else {
+            recordDailyRefresh("$reason (attempt ${runAttemptCount + 1}, gave up)")
+            Result.failure()
+        }
+    }
+
+    private fun recordDailyRefresh(result: String) {
+        PreferencesHelper.init(applicationContext)
+        PreferencesHelper.setLong("LAST_DAILY_REFRESH_AT", System.currentTimeMillis())
+        PreferencesHelper.setString("LAST_DAILY_REFRESH_RESULT", result)
+    }
+
     companion object {
+        const val KEY_IS_DAILY_REFRESH = "is_daily_refresh"
+        private const val MAX_DAILY_RETRIES = 5
 
         suspend fun updateAllWidgets(
             context: Context,

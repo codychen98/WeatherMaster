@@ -56,6 +56,10 @@ fun WorkerInfoScreen(navController: NavController) {
     val succeeded = states.firstOrNull { it.state == WorkInfo.State.SUCCEEDED }
 
     val lastRun = PreferencesHelper.getLong("LAST_WORKER_SUCCESS_RUN")
+    val lastRunSource = PreferencesHelper.getString("LAST_WORKER_SUCCESS_SOURCE")
+    val lastDailyAt = PreferencesHelper.getLong("LAST_DAILY_REFRESH_AT")
+    val lastDailyResult = PreferencesHelper.getString("LAST_DAILY_REFRESH_RESULT")
+    val nextDaily = PreferencesHelper.getLong("NEXT_DAILY_REFRESH")
 
 
     LargeTopBarScaffold(
@@ -77,6 +81,27 @@ fun WorkerInfoScreen(navController: NavController) {
                     SettingTile.TextTile(
                         title = "Last successful run",
                         description = if (lastRun == null) "Never" else formatter(lastRun)
+                    ),
+                    SettingTile.TextTile(
+                        title = "Updated by",
+                        description = lastRunSource ?: "Unknown"
+                    )
+                )
+            )
+            SettingSection(
+                title = "Scheduled 00:05 refresh",
+                tiles = listOf(
+                    SettingTile.TextTile(
+                        title = "Last attempt",
+                        description = if (lastDailyAt == null) "Never" else formatter(lastDailyAt)
+                    ),
+                    SettingTile.TextTile(
+                        title = "Result",
+                        description = lastDailyResult ?: "-"
+                    ),
+                    SettingTile.TextTile(
+                        title = "Next alarm",
+                        description = if (nextDaily == null) "Not scheduled" else formatter(nextDaily)
                     )
                 )
             )

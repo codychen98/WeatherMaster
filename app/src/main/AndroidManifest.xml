@@ -71,6 +71,10 @@
             android:enabled="true"
             android:exported="false" />
 
+        <receiver
+            android:name=".data.worker.DailyRefreshReceiver"
+            android:exported="false" />
+
         <!--WIDGETS-->
         <receiver
             android:name=".widgets.weather.WeatherWidgetReceiver"
